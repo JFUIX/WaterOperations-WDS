@@ -10,3 +10,4 @@ node_modules/
 *.db
 *.db-*
 hydroveliq-backup-*.json
+water-operations-backup-*.json
