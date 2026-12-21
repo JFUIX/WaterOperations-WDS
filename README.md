@@ -1,20 +1,31 @@
-# Harvest WMS | Water Distribution
-Owner-operated water distribution SaaS on a Cloudflare Worker with D1. No worker accounts are required. A signed-in owner creates one or more distinct businesses; all operational queries and writes check the stable Sites visitor ID and the selected business ID on the server.
+# Hydroveliq | Water distribution management
 
-## Local QA
+Owner-operated, multi-tenant water distribution and refill shop SaaS. Customer accounts, delivery, shop refills, inventory, worker cash and bottle reconciliation, reporting and subscriptions. No worker login required.
+
+## Development and verification
+
+Use Node.js 24 and run:
+
 ```
 npm test
 npm run build
 npm run validate
+npm run dev
 ```
-`npm run dev` runs a **disposable** SQLite fixture with a mock owner identity; it is never the hosted authentication layer. Hosted identity comes only from the Sites dispatch integration.
+
+The local preview uses a disposable SQLite fixture with mock identity; it is not production authentication. The public deployment runs on managed Cloudflare Workers with D1 via ChatGPT Sites. The trusted Sites dispatch controls identity headers: **do not deploy this worker directly on a public standalone Worker without replacing this identity integration with verified authentication**.
 
 ## Deployment
-Keep the existing project ID and DB binding. Migrations apply in order. The old single-workspace row is preserved and imported once, only after the platform owner signs in. Set the server-only `AQUAFLOW_ADMIN_EMAIL` to the verified Site owner email to initialize the platform admin role. Once initialized the stable visitor ID, not email, controls admin access. `AQUAFLOW_BILLING_MODE` is `trial_manual` (14-day trial, manually managed renewal) or `free_pilot`. No gateway, automatic charging, or card handling is configured.
 
-## Data and access
-- Business-scoped customer, worker, event, audit, subscription and receipt rows.
-- Transaction writes use atomic batches with revision/token checks; undo voids rather than deletes the latest transaction.
-- Inactive subscriptions allow reading/exporting, but not operational writes.
-- Platform administration can view tenant metadata and subscription records only; it does not grant access to a tenant’s operational records.
-- All current business records are loaded to compute owner dashboards. Add ledger pagination, snapshots, load tests, monitoring and an independently verified backup/recovery process before scaling to high-volume deployments.
+Keep the existing project ID and DB binding, preserve SQL migration history, and publish via the managed hosting workflow. Production source is mirrored in the private GitHub repository; the GitHub verification workflow validates builds, but deployment is an explicit managed publish. Configure the Actions repository variable `HYDROVELIQ_PUBLIC_URL` to the current public origin for scheduled health monitoring. Never commit production credentials, backups or customer data.
+
+Historical server settings `AQUAFLOW_ADMIN_EMAIL` and `AQUAFLOW_BILLING_MODE` are intentionally unchanged for continuity. Owner administration binds to the verified stable visitor ID. The legacy workspace is preserved. Subscription mode is `trial_manual` (14-day trial, administrator-recorded payments) or `free_pilot`. Card payments and automatic charging are disabled until a verified merchant provider, signed callbacks, settlement currency and live end-to-end tests are configured.
+
+## Security and operations
+
+- Business-scoped reads and writes; platform administrators cannot read another business's operational records.
+- Atomic mutations, optimistic revisions, voided audit trails, read-only expiry, duplicate receipt protection.
+- Nonce Content Security Policy, HTTPS HSTS, no-store private responses, request size cap, cross-origin POST rejection.
+- Public GET `/healthz` checks the D1 schema without returning tenant data. HTTP 503 indicates unhealthy. Managed worker logs contain redacted operational errors.
+- Settings → Download JSON backup exports a consistent business snapshot, including voided transactions, receipts and audit history. The export intentionally omits internal account identifiers. Store encrypted copies outside GitHub; CSV exports alone are not backups.
+- The automated test suite reconstructs balances from the exported backup and checks permission isolation. See [operations runbook](docs/OPERATIONS.md) for recovery.

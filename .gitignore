@@ -1,2 +1,12 @@
 dist/
 site.tar.gz
+.env
+.env.*
+!.env.example
+node_modules/
+.wrangler/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+hydroveliq-backup-*.json

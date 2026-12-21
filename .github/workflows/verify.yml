@@ -1,0 +1,39 @@
+name: Verify and monitor
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: npm run build
+      - run: npm run validate
+  uptime:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public service and database health
+        env:
+          PUBLIC_URL: ${{ vars.HYDROVELIQ_PUBLIC_URL }}
+        run: |
+          if test -z "$PUBLIC_URL"; then
+            echo "::error::Set HYDROVELIQ_PUBLIC_URL in repository Actions variables."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 20 "$PUBLIC_URL/healthz" | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"] == "ok"'

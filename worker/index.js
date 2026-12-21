@@ -1,4 +1,4 @@
-function newState(){return {settings:{name:'Harvest WMS',price:150,refillPrice:60},customers:[],workers:[],events:[]}}
+function newState(){return {settings:{name:'Hydroveliq',price:150,refillPrice:60},customers:[],workers:[],events:[]}}
 function derive(s){
  const d={full:0,empty:0,customers:{},workers:{},revenue:0,collected:0,expenses:0,shopCash:0,settlements:[]};
  for(const c of s.customers)d.customers[c.id]={due:c.openDue||0,bottles:c.openBottles||0,sales:0,paid:0};
@@ -28,7 +28,7 @@ function change(state,a){
  const id=()=>crypto.randomUUID();
  if(a.type==='customer'){const name=clean(a.name);if(!name)fail('Customer name is required.');const price=positive(a.price,'Price');const x={name,phone:clean(a.phone,40),address:clean(a.address,180),price,billing:a.billing==='Monthly'?'Monthly':'Per delivery'};if(a.id){let c=s.customers.find(v=>v.id===a.id);if(!c)fail('Customer not found.');Object.assign(c,x)}else s.customers.push({id:id(),...x,openDue:money(a.openDue??0,'Opening due'),openBottles:integer(a.openBottles??0,'Opening bottles')});return s}
  if(a.type==='worker'){const name=clean(a.name);if(!name)fail('Worker name is required.');if(a.id){let w=s.workers.find(v=>v.id===a.id);if(!w)fail('Worker not found.');w.name=name;w.phone=clean(a.phone,40)}else s.workers.push({id:id(),name,phone:clean(a.phone,40)});return s}
- if(a.type==='settings'){s.settings={name:clean(a.name)||'Harvest WMS',price:positive(a.price,'Delivery price'),refillPrice:positive(a.refillPrice,'Refill price')};return s}
+ if(a.type==='settings'){s.settings={name:clean(a.name)||'Hydroveliq',price:positive(a.price,'Delivery price'),refillPrice:positive(a.refillPrice,'Refill price')};return s}
  if(a.type==='undo'){if(!s.events.length||s.events.at(-1).id!==a.id)fail('Only the latest transaction can be undone.');s.events.pop();return s}
  const e={id:id(),type:a.type,date:clean(a.date,10),note:clean(a.note,200)};
  if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!Number.isFinite(Date.parse(e.date))||new Date(e.date).toISOString().slice(0,10)!==e.date)fail('Select a valid date.');
@@ -120,7 +120,7 @@ function client(){
    '<div style="margin-top:16px">'+panel('Subscription payment register','Recorded receipts — not online charges',table(['Date','Business','Amount','Reference'],adminData.receipts.map(r=>[esc(r.recorded_at.slice(0,10)),esc(r.name),rs(r.amount),esc(r.reference)])))+'</div>'
  }
  function publicLanding(){
-  return '<main class="public-landing"><div class="public-header"><div class="brandmark">≈</div><strong>Harvest WMS</strong></div><div class="public-main"><div><div class="public-kicker">Water business management</div><h1>Run your water business.<br>From one workspace.</h1><p>Manage deliveries, shop refills, customer dues, bottle stock and worker settlements without asking your team to use another app.</p><a class="link-button primary" href="/signin-with-chatgpt?return_to=/" target="_top">Sign in / create a business</a><p class="sub">Each business has its own account and private records.</p></div><div class="public-card"><h2>One owner. One simple workflow.</h2><div class="listrow"><span>Customer billing and payment history</span><span>✓</span></div><div class="listrow"><span>Shop refills and bottle distribution</span><span>✓</span></div><div class="listrow"><span>Worker cash and stock reconciliation</span><span>✓</span></div><div class="listrow"><span>Reports and CSV exports</span><span>✓</span></div></div></div></main>'
+  return '<main class="public-landing"><div class="public-header"><div class="brandmark">≈</div><strong>Hydroveliq</strong></div><div class="public-main"><div><div class="public-kicker">Water business management</div><h1>Run your water business.<br>From one workspace.</h1><p>Manage deliveries, shop refills, customer dues, bottle stock and worker settlements without asking your team to use another app.</p><a class="link-button primary" href="/signin-with-chatgpt?return_to=/" target="_top">Sign in / create a business</a><p class="sub">Each business has its own account and private records.</p></div><div class="public-card"><h2>One owner. One simple workflow.</h2><div class="listrow"><span>Customer billing and payment history</span><span>✓</span></div><div class="listrow"><span>Shop refills and bottle distribution</span><span>✓</span></div><div class="listrow"><span>Worker cash and stock reconciliation</span><span>✓</span></div><div class="listrow"><span>Reports and CSV exports</span><span>✓</span></div></div></div></main>'
  }
  function render(){
   if(ctx&&!ctx.authenticated){app.innerHTML=publicLanding();return}
@@ -159,7 +159,7 @@ function client(){
    const es=state.events.filter(x=>x.date.startsWith(reportMonth)),ms=summary(es);
    out=head('Reports','Review activity and export your transaction history.', '<input aria-label="Report month" id="reportMonth" class="date" type="month" value="'+esc(reportMonth)+'">'+action('export','Export CSV','secondary'))+'<div class="cards">'+metric('Sales',rs(ms.sales),'Selected month','₨')+metric('Collections',rs(ms.collections),'All payment methods','✓')+metric('Expenses',rs(ms.expense),'Recorded expenses','−')+metric('Sales less expenses',rs(ms.sales-ms.expense),'Not full accounting profit','▥')+'</div>'+panel('Monthly activity',reportMonth,history(es),state.events.length?action('undo','Undo latest transaction','danger small'):'');
   }else if(page==='settings'){
-   out=head('Business settings','Adjust your business name and default prices.',action('settings','Edit settings'))+panel('Business profile','Owner workspace','<div class="listrow"><span>Business name</span><b>'+esc(state.settings.name)+'</b></div><div class="listrow"><span>Default delivery price</span><b>'+rs(state.settings.price)+'</b></div><div class="listrow"><span>Default shop refill price</span><b>'+rs(state.settings.refillPrice)+'</b></div>')+'<div style="margin-top:16px">'+panel('Workspace','Independent business workspace','<div class="notice">Records are saved separately for this business. Demo records are isolated and are not saved.</div>'+action(demo?'real':'demo',demo?'Start real records':'Explore demo data','secondary'))+'</div>';
+   out=head('Business settings','Adjust your business name and default prices.',action('settings','Edit settings'))+panel('Business profile','Owner workspace','<div class="listrow"><span>Business name</span><b>'+esc(state.settings.name)+'</b></div><div class="listrow"><span>Default delivery price</span><b>'+rs(state.settings.price)+'</b></div><div class="listrow"><span>Default shop refill price</span><b>'+rs(state.settings.refillPrice)+'</b></div>')+'<div style="margin-top:16px">'+panel('Workspace','Independent business workspace','<div class="notice">Records are saved separately for this business. Demo records are isolated and are not saved.</div>'+action(demo?'real':'demo',demo?'Start real records':'Explore demo data','secondary'))+'</div>'+(!demo?'<div style="margin-top:16px">'+panel('Data backup','Download a private snapshot of your business records','<p class="sub">Includes customer and worker records, stock and transaction history, voided entries, subscription receipts and audit history. Keep this file securely; it may contain personal information.</p><div class="actions" style="margin-top:12px">'+action('backup','Download JSON backup','secondary')+'</div>')+'</div>':'');
   }
   let operational=!!tenantId||demo,activeBusiness=ctx?.businesses?.find(x=>x.id===tenantId);
   const shownNav=operational?nav:[];
@@ -167,7 +167,7 @@ function client(){
   const navBtn=n=>'<button class="nav '+(page===n[0]?'active':'')+'" data-nav="'+n[0]+'"><span class="nav-ico">'+n[1]+'</span>'+n[2]+'</button>';
   const selector='<select class="workspace-select" aria-label="Business workspace" id="businessSwitch"><option value="">Choose business</option>'+((ctx?.businesses||[]).map(b=>'<option value="'+esc(b.id)+'" '+(tenantId===b.id&&!demo?'selected':'')+'>'+esc(b.name)+'</option>').join(''))+'<option value="__demo" '+(demo?'selected':'')+'>Demo workspace</option></select>';
   const banner=demo&&!loading&&!problem&&page!=='workspaces'&&page!=='platform'?'<div class="demo"><span><b>Demo workspace</b> · Sample records are not saved.</span>'+action('real','Return to my businesses','small')+'</div>':!demo&&subscription&&!subscription.canWrite&&page!=='workspaces'&&page!=='platform'?'<div class="demo"><span><b>'+esc(statusName(subscription.status))+'</b> · Records are read-only; exports remain available.</span><button data-nav="subscription" class="small">Manage subscription</button></div>':'';
-  app.innerHTML='<div class="layout"><div class="drawer-back" id="backdrop"></div><aside><div class="brand"><div class="brandmark">≈</div><div>Harvest WMS<small>WATER OPERATIONS</small></div></div><div class="nav-label">BUSINESS WORKSPACE</div><div class="workspace-selector-wrap">'+selector+'</div>'+shownNav.map((n,i)=>(i===6?'<div class="nav-label">BUSINESS</div>':'')+navBtn(n)).join('')+'<div class="nav-label">ACCOUNT</div>'+workspaceNav.map(navBtn).join('')+'<div class="asidefoot"><b>'+esc(demo?'Demo workspace':activeBusiness?.name||'Harvest WMS')+'</b>Owner account</div></aside><main class="main"><header class="top"><div class="left"><button class="menu" id="menu" aria-label="Open menu">☰</button><span class="top-name">'+esc(demo?'Demo business':activeBusiness?.name||'Harvest WMS')+'</span>'+(subscription&&!demo?statusTag(subscription.status):'')+'</div><div class="top-right">'+(operational?'<input type="date" class="date" id="date" aria-label="Working date" value="'+esc(date)+'">':'')+'<div class="avatar">O</div></div></header>'+banner+'<div class="content">'+out+'</div></main></div>';
+  app.innerHTML='<div class="layout"><div class="drawer-back" id="backdrop"></div><aside><div class="brand"><div class="brandmark">≈</div><div>Hydroveliq<small>WATER OPERATIONS</small></div></div><div class="nav-label">BUSINESS WORKSPACE</div><div class="workspace-selector-wrap">'+selector+'</div>'+shownNav.map((n,i)=>(i===6?'<div class="nav-label">BUSINESS</div>':'')+navBtn(n)).join('')+'<div class="nav-label">ACCOUNT</div>'+workspaceNav.map(navBtn).join('')+'<div class="asidefoot"><b>'+esc(demo?'Demo workspace':activeBusiness?.name||'Hydroveliq')+'</b>Owner account</div></aside><main class="main"><header class="top"><div class="left"><button class="menu" id="menu" aria-label="Open menu">☰</button><span class="top-name">'+esc(demo?'Demo business':activeBusiness?.name||'Hydroveliq')+'</span>'+(subscription&&!demo?statusTag(subscription.status):'')+'</div><div class="top-right">'+(operational?'<input type="date" class="date" id="date" aria-label="Working date" value="'+esc(date)+'">':'')+'<div class="avatar">O</div></div></header>'+banner+'<div class="content">'+out+'</div></main></div>';
  }
  function field(name,label,type='text',value='',full=false,extra=''){
   return '<div class="field '+(full?'full':'')+'"><label for="f-'+name+'">'+esc(label)+'</label><input id="f-'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></div>'
@@ -248,7 +248,7 @@ function client(){
   let s=b.subscription;
   customForm('Manage '+b.name,'Change subscription access; record a payment only if it has already been received.',
    select('status','Plan status',[['trial','Trial'],['active','Active'],['suspended','Suspended'],['cancelled','Cancelled']],s.storedStatus,true)+field('validUntil','Valid until (optional for free active)','date',s.validUntil?.slice(0,10)||'',true)+field('monthlyFee','Monthly fee in PKR (optional)','number',s.monthlyFee??'',true,'min="0" max="10000000" step="1"')+
-   number('receiptAmount','Payment already received (Rs.)',0)+field('reference','Receipt reference','text','',false,'maxlength="150"')+'<div class="summary">This records a manual receipt only. No money is collected or transferred by Harvest WMS.</div>',async values=>{
+   number('receiptAmount','Payment already received (Rs.)',0)+field('reference','Receipt reference','text','',false,'maxlength="150"')+'<div class="summary">This records a manual receipt only. No money is collected or transferred by Hydroveliq.</div>',async values=>{
     await api('/api/admin/subscription',{businessId:id,...values});adminData=await api('/api/admin');ctx=await api('/api/context');if(tenantId&&!demo&&tenantId===id)applyBusiness(await api('/api/business/'+encodeURIComponent(id)+'/state'))
    })
  }
@@ -268,7 +268,7 @@ function client(){
  }
  function downloadCsv(){
   const es=state.events.filter(x=>x.date.startsWith(reportMonth));let headers=['Date','Type','Customer','Worker','Quantity','Returned','Price','Amount','Paid','Method','Notes'];const quote=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[\s]*[=+@-]/,x=>"'"+x)+'"';
-  let rows=es.map(e=>[e.date,labels[e.type],e.customer?byCustomer(e.customer):'',e.worker?byWorker(e.worker):'',e.qty??'',e.returned??'',e.price??'',e.amount??(e.qty&&e.price?e.qty*e.price:''),e.paid??e.cash??'',e.method,e.note]);let blob=new Blob([[headers,...rows].map(r=>r.map(quote).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='harvest-wms-'+reportMonth+'.csv';a.click();URL.revokeObjectURL(a.href);toast('CSV exported')
+  let rows=es.map(e=>[e.date,labels[e.type],e.customer?byCustomer(e.customer):'',e.worker?byWorker(e.worker):'',e.qty??'',e.returned??'',e.price??'',e.amount??(e.qty&&e.price?e.qty*e.price:''),e.paid??e.cash??'',e.method,e.note]);let blob=new Blob([[headers,...rows].map(r=>r.map(quote).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hydroveliq-'+reportMonth+'.csv';a.click();URL.revokeObjectURL(a.href);toast('CSV exported')
  }
  function go(p){page=p;search='';detail=null;document.body.classList.remove('nav-open');render();window.scrollTo(0,0)}
  async function init(){
@@ -295,6 +295,7 @@ function client(){
   if(a==='request-plan'){requestPlan();return}
   if(a==='refresh-admin'){await loadAdmin();return}
   if(a==='export'){downloadCsv();return}
+  if(a==='backup'&&tenantId&&!demo){try{let snapshot=await api('/api/business/'+encodeURIComponent(tenantId)+'/backup');let blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});let link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='hydroveliq-backup-'+snapshot.business.id+'-'+snapshot.exportedAt.slice(0,10)+'.json';link.click();URL.revokeObjectURL(link.href);toast('Backup downloaded')}catch(err){toast(err.message)}return}
   if(a==='undo'){let last=state.events.at(-1);if(last&&confirm('Undo latest transaction: '+labels[last.type]+' on '+last.date+'? This recomputes all balances.')){try{await commit({type:'undo',id:last.id});render();toast('Transaction undone')}catch(err){toast(err.message)}}return}
   form(a)
  });
@@ -303,8 +304,27 @@ function client(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){close();document.body.classList.remove('nav-open')}});
  init()
 }
-const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Manage water deliveries, shop refills, workers and customer accounts."><title>Harvest WMS | Owner workspace</title><style>'+css+'</style></head><body><div id="app"></div><div id="modal"></div><script>'+[newState,derive,change,demoState,client].map(f=>f.toString()).join('\n')+'\nclient();<\/script></body></html>';
-const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Manage water deliveries, shop refills, workers and customer accounts."><title>Hydroveliq | Owner workspace</title><style>'+css+'</style></head><body><div id="app"></div><div id="modal"></div><script>'+[newState,derive,change,demoState,client].map(f=>f.toString()).join('\n')+'\nclient();<\/script></body></html>';
+const securityHeaders={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Strict-Transport-Security':'max-age=31536000'};
+const json=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{...securityHeaders,'Content-Type':'application/json; charset=utf-8'}});
+async function limitedBody(request, limit=20000){
+ const length=Number(request.headers.get('Content-Length')||0);if(length>limit)throw new RangeError('Request too large.');
+ if(!request.body)return '';
+ const reader=request.body.getReader(), decoder=new TextDecoder('utf-8',{fatal:true});let size=0,raw='';
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw new RangeError('Request too large.')}raw+=decoder.decode(value,{stream:true})}return raw+decoder.decode()}finally{reader.releaseLock()}
+}
+async function ownerBackup(env,user,id){
+ const db=env.DB,scope=' WHERE business_id=? AND EXISTS(SELECT 1 FROM saas_business WHERE id=? AND owner_id=?)';
+ const [header,customers,workers,transactions,subscription,receipts,audit]=await db.batch([
+ db.prepare('SELECT id,name,settings,revision,created_at FROM saas_business WHERE id=? AND owner_id=?').bind(id,user.id),
+ ...['saas_customer','saas_worker','saas_transaction'].map(table=>db.prepare('SELECT * FROM '+table+scope+' ORDER BY sequence,id').bind(id,id,user.id)),
+ db.prepare('SELECT status,valid_until,monthly_fee,requested_at,request_note,updated_at FROM saas_subscription'+scope).bind(id,id,user.id),
+ db.prepare('SELECT id,amount,reference,recorded_at FROM saas_subscription_receipt'+scope+' ORDER BY recorded_at,id').bind(id,id,user.id),
+ db.prepare('SELECT id,action,revision,record_id,created_at FROM saas_audit'+scope+' ORDER BY revision,id').bind(id,id,user.id)
+ ]);
+ const h=rows(header)[0];if(!h)return null;
+ return {format:'hydroveliq-business-backup-v1',exportedAt:nowISO(),business:{...h,settings:JSON.parse(h.settings)},customers:rows(customers).map(x=>({...x,data:JSON.parse(x.data)})),workers:rows(workers).map(x=>({...x,data:JSON.parse(x.data)})),transactions:rows(transactions).map(x=>({...x,data:JSON.parse(x.data)})),subscription:rows(subscription)[0]||null,receipts:rows(receipts),audit:rows(audit)};
+}
 function identity(req){
  const id=req.headers.get('oai-authenticated-user-id');
  if(!id||id.length>300)return null;
@@ -340,7 +360,7 @@ async function migrateLegacy(env,user){
  const t=crypto.randomUUID(),now=nowISO(),db=env.DB;
  const guard="EXISTS(SELECT 1 FROM saas_business WHERE id='legacy-import' AND owner_id=? AND write_token=?)";
  await db.batch([
-  db.prepare("INSERT OR IGNORE INTO saas_business(id,owner_id,owner_email,name,settings,revision,write_token,created_at) SELECT 'legacy-import',?,?,COALESCE(json_extract(state,'$.settings.name'),'Harvest WMS'),json_extract(state,'$.settings'),MAX(revision,COALESCE(json_array_length(state,'$.events'),0)),?,? FROM owner_workspace WHERE id=1").bind(user.id,user.email,t,now),
+  db.prepare("INSERT OR IGNORE INTO saas_business(id,owner_id,owner_email,name,settings,revision,write_token,created_at) SELECT 'legacy-import',?,?,COALESCE(json_extract(state,'$.settings.name'),'Hydroveliq'),json_extract(state,'$.settings'),MAX(revision,COALESCE(json_array_length(state,'$.events'),0)),?,? FROM owner_workspace WHERE id=1").bind(user.id,user.email,t,now),
   db.prepare("INSERT OR IGNORE INTO saas_customer(business_id,id,sequence,data) SELECT 'legacy-import',json_extract(value,'$.id'),CAST(key AS INTEGER)+1,value FROM owner_workspace,json_each(state,'$.customers') WHERE owner_workspace.id=1 AND "+guard).bind(user.id,t),
   db.prepare("INSERT OR IGNORE INTO saas_worker(business_id,id,sequence,data) SELECT 'legacy-import',json_extract(value,'$.id'),CAST(key AS INTEGER)+1,value FROM owner_workspace,json_each(state,'$.workers') WHERE owner_workspace.id=1 AND "+guard).bind(user.id,t),
   db.prepare("INSERT OR IGNORE INTO saas_transaction(business_id,id,sequence,data) SELECT 'legacy-import',json_extract(value,'$.id'),CAST(key AS INTEGER)+1,value FROM owner_workspace,json_each(state,'$.events') WHERE owner_workspace.id=1 AND "+guard).bind(user.id,t),
@@ -441,8 +461,15 @@ async function adminSubscription(env,user,b){
 export {newState,derive,change,demoState,effectiveStatus};
 export default {async fetch(request,env){
  const u=new URL(request.url);
- if(u.pathname==='/')return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'}});
- if(!u.pathname.startsWith('/api/'))return new Response('Not found',{status:404});
+ if(u.pathname==='/'&&(request.method==='GET'||request.method==='HEAD')){
+  const nonce=crypto.randomUUID().replace(/-/g,'');
+  return new Response(request.method==='HEAD'?null:page.replace('<script>','<script nonce="'+nonce+'">'),{headers:{...securityHeaders,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"}});
+ }
+ if(u.pathname==='/healthz'&&request.method==='GET'){
+  try{if(!env.DB)throw Error('DB unavailable');await env.DB.prepare('SELECT id FROM saas_business LIMIT 1').first();return json({status:'ok',service:'Hydroveliq',release:'1.1.0'})}
+  catch{return json({status:'unavailable'},503)}
+ }
+ if(!u.pathname.startsWith('/api/'))return new Response('Not found',{status:404,headers:securityHeaders});
  if(!env.DB)return json({error:'Database is not configured.'},503);
  const user=identity(request);
  if(u.pathname==='/api/context'&&request.method==='GET'&&!user)return json({authenticated:false});
@@ -450,9 +477,9 @@ export default {async fetch(request,env){
  try{
   let body={};
   if(request.method==='POST'){
-   const origin=request.headers.get('Origin');if(origin&&origin!==u.origin)return json({error:'Invalid origin.'},403);
+   const origin=request.headers.get('Origin');if((origin&&origin!==u.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site')return json({error:'Invalid origin.'},403);
    if(!request.headers.get('content-type')?.includes('application/json'))return json({error:'Expected JSON.'},415);
-   const raw=await request.text();if(raw.length>20000)return json({error:'Request too large.'},413);
+   let raw;try{raw=await limitedBody(request)}catch(e){return json({error:e instanceof RangeError?'Request too large.':'Invalid request.'},e instanceof RangeError?413:400)}
    try{body=JSON.parse(raw)}catch{return json({error:'Invalid request.'},400)}
    if(!body||typeof body!=='object'||Array.isArray(body))return json({error:'Invalid request.'},400);
   }
@@ -463,10 +490,11 @@ export default {async fetch(request,env){
   if(u.pathname==='/api/business'&&request.method==='POST')return await createBusiness(env,user,body);
   if(u.pathname==='/api/admin'&&request.method==='GET')return await adminList(env,user);
   if(u.pathname==='/api/admin/subscription'&&request.method==='POST')return await adminSubscription(env,user,body);
-  const match=u.pathname.match(/^\/api\/business\/([a-zA-Z0-9-]{1,80})\/(state|action|subscription-request|receipts)$/);
+  const match=u.pathname.match(/^\/api\/business\/([a-zA-Z0-9-]{1,80})\/(state|action|subscription-request|receipts|backup)$/);
   if(match){
    const [,id,operation]=match;
    if(operation==='state'&&request.method==='GET'){const record=await readBusiness(env,user,id);return record?json(record):json({error:'Business not found.'},404)}
+   if(operation==='backup'&&request.method==='GET'){const snapshot=await ownerBackup(env,user,id);return snapshot?json(snapshot):json({error:'Business not found.'},404)}
    if(operation==='action'&&request.method==='POST')return await businessAction(env,user,id,body);
    if(operation==='subscription-request'&&request.method==='POST')return await subscriptionRequest(env,user,id,body);
    if(operation==='receipts'&&request.method==='GET'){
@@ -475,5 +503,5 @@ export default {async fetch(request,env){
    }
   }
   return json({error:'Not found.'},404);
- }catch(e){console.error('workspace request failed',e?.message);return json({error:'Workspace database unavailable. Please retry.'},503)}
+ }catch(e){console.error(JSON.stringify({event:'workspace_request_failed',method:request.method,operation:u.pathname.split('/').at(-1),at:nowISO()}));return json({error:'Workspace database unavailable. Please retry.'},503)}
 }};
