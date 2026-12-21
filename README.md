@@ -2,7 +2,7 @@
 
 Owner-operated, multi-tenant water distribution and refill shop SaaS. Customer accounts, delivery, shop refills, inventory, worker cash and bottle reconciliation, reporting and subscriptions. No worker login required.
 
-Current live release: **Version 11** — [Water Operations](https://hydroveliq.jaffery-9993.chatgpt.site). Six main sections: Overview, Sales, Customers, Stock & Workers, Accounts and Settings. The latest published source is mirrored here. The historical repository name, hosted URL and backup format identifier remain unchanged for continuity.
+Current live release: **Version 12** — [Water Operations](https://hydroveliq.jaffery-9993.chatgpt.site). Detailed overview with seven-day sales trend, recent activity and worker reconciliation. Separate sections: Distribution, Shop refills, Customers, Workers, Inventory, Accounts, Reports and Settings. A combined sales register is accessible from both sales pages. The latest published source is mirrored here. The hosted URL and backup format identifier remain unchanged for continuity.
 
 ## Development and verification
 
