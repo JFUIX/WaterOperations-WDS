@@ -85,13 +85,17 @@ console.log('PASS: overdue calculations and snooze, specific-day reminders, main
 // No invented trend for a single reading; real histories determine curve and gradient.
 const {readFileSync}=await import('node:fs');
 const plantSource=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
-const panelSource=plantSource.slice(plantSource.indexOf('function plantPanel(){'),plantSource.indexOf('function payrollPanel(){'));
-const renderPlant=new Function('state','referenceEvents','today','filterReminder','esc',panelSource+';return plantPanel();');
-const plantHtml=(readings,configured=true)=>{
+const panelSource=plantSource.slice(plantSource.indexOf('function plantPanel('),plantSource.indexOf('function payrollPanel(){'));
+const renderPlant=new Function('state','referenceEvents','today','filterReminder','esc','validDate','draft','workingDate',panelSource+';return plantPanel(draft,workingDate);');
+const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v));
+const plantHtml=(readings,configured=true,draft={},workingDate='2026-12-26')=>{
  const fixture=newState();
  if(configured)Object.assign(fixture.settings,{tdsMin:100,tdsMax:300,phMin:6.5,phMax:8.5});
  for(let i=0;i<readings.length;i++)fixture.events.push({id:'reading'+i,type:'plantReading',date:'2026-10-'+(10+i),tds:readings[i][0],ph:readings[i][1]});
- return renderPlant(fixture,referenceEvents,()=> '2026-12-26',filterReminder,String);
+ const before=JSON.stringify(fixture);
+ const html=renderPlant(fixture,referenceEvents,()=> '2026-12-26',filterReminder,String,validDate,draft,workingDate);
+ assert.equal(JSON.stringify(fixture),before,'Rendering a draft must not change records');
+ return html;
 };
 const graphPaths=h=>Array.from(h.matchAll(/<path class="plant-line" d="([^"]+)"/g),m=>m[1]);
 assert.deepEqual(graphPaths(plantHtml([])),[]);
@@ -116,7 +120,7 @@ assert.ok(changed.includes('stop offset="1" stop-color="#ef4444"'));
 const mixed=plantHtml([[151,7],[350,9],[299,6.51],[151,7]]);
 assert.ok(mixed.includes('stop offset="0.3333333333333333" stop-color="#ef4444"'));
 assert.ok(mixed.includes('stop offset="0.6666666666666666" stop-color="#f59e0b"'));
-assert.ok(mixed.includes('stop offset="1" stop-color="#38bdf8"'));
+assert.ok(mixed.includes('stop offset="1" stop-color="#f59e0b"'));
 assert.ok(plantHtml([[101,6.51]]).includes('color:#f59e0b">Near target limit'));
 assert.ok(plantHtml([[151,7]],false).includes('color:#94a3b8">Set target ranges'));
 console.log('PASS: plant chart empty, first reading, flat values, changing values, gradient coordinates, target status colours and unconfigured ranges.');
@@ -125,7 +129,7 @@ const demo=demoState(),sample=referenceEvents(demo).filter(e=>e.type==='plantRea
 assert.equal(sample.length,7);
 assert.equal(new Set(sample.map(e=>e.date)).size,7);
 assert.equal(referenceEvents(newState()).filter(e=>e.type==='plantReading').length,0);
-const demoGraph=renderPlant(demo,referenceEvents,()=>today,filterReminder,String);
+const demoGraph=renderPlant(demo,referenceEvents,()=>today,filterReminder,String,validDate,{},today);
 assert.equal(graphPaths(demoGraph).length,2);
 assert.ok(graphPaths(demoGraph).every(path=>path.includes('C')));
 assert.equal((demoGraph.match(/class="plant-point"/g)||[]).length,2);
@@ -134,3 +138,32 @@ assert.ok(demoGraph.includes('stop-color="#ef4444"')&&demoGraph.includes('stop-c
 assert.ok(demoGraph.includes('color:#ef4444">Outside target')&&demoGraph.includes('color:#38bdf8">Within target'));
 assert.equal(derive(demo).revenue,5010);
 console.log('PASS: sample-only seven-day plant trends, two single endpoint markers, status gradients, no seeded operational records and unchanged demo revenue.');
+
+// Both metrics have the same percentage-of-configured-span rule, but independent bounds.
+const dots=h=>Array.from(h.matchAll(/class="plant-point"[^>]*fill="([^"]+)"/g),m=>m[1]);
+const draftBase=[[190,7.4],[200,7.5]];
+const rising=plantHtml(draftBase,true,{tds:'260',ph:'8.1'});
+assert.deepEqual(dots(rising),['#f59e0b','#f59e0b']);
+assert.equal((rising.match(/>Sudden increase</g)||[]).length,2);
+assert.equal((rising.match(/>Unsaved preview</g)||[]).length,2);
+assert.equal((rising.match(/stop offset="1" stop-color="#f59e0b"\/>/g)||[]).length,2);
+assert.ok(graphPaths(rising).every(p=>p.includes('C')));
+const falling=plantHtml(draftBase,true,{tds:'145',ph:'6.9'});
+assert.deepEqual(dots(falling),['#f59e0b','#f59e0b']);
+assert.equal((falling.match(/>Sudden decrease</g)||[]).length,2);
+const out=plantHtml(draftBase,true,{tds:'350',ph:'5'});
+assert.deepEqual(dots(out),['#ef4444','#ef4444']);
+assert.equal((out.match(/>Outside target</g)||[]).length,2);
+assert.equal((out.match(/stop offset="1" stop-color="#ef4444"\/>/g)||[]).length,2);
+assert.deepEqual(dots(plantHtml(draftBase,true,{tds:'205',ph:'7.55'})),['#38bdf8','#38bdf8']);
+assert.deepEqual(dots(plantHtml([[350,9]],true,{tds:'200',ph:'7.5'})),['#38bdf8','#38bdf8']);
+assert.deepEqual(dots(plantHtml(draftBase,true,{tds:'260'})),['#f59e0b','#38bdf8']);
+const invalid=plantHtml(draftBase,true,{tds:'',ph:'15'});
+assert.deepEqual(graphPaths(invalid),graphPaths(plantHtml(draftBase)));
+assert.equal((invalid.match(/>Enter a valid reading</g)||[]).length,2);
+assert.ok(!invalid.includes('>Unsaved preview<'));
+assert.deepEqual(dots(plantHtml(draftBase,false,{tds:'260',ph:'8.1'})),['#94a3b8','#94a3b8']);
+assert.deepEqual(dots(plantHtml([[190,7.4],[250,8.0]])),['#f59e0b','#f59e0b']);
+assert.deepEqual(dots(plantHtml([[190,7.4],[250,8.0],[251,8.01]])),['#38bdf8','#38bdf8']);
+assert.ok(!plantHtml(draftBase,true,{tds:'200',ph:'7.5'}).includes('>Unsaved preview<'));
+console.log('PASS: independent live drafts, increase/decrease warnings, target breach, recovery, invalid inputs, saved history colors and immutable rendering.');
