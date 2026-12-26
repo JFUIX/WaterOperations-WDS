@@ -81,3 +81,33 @@ assert.equal(derive(s).customers[s.customers.at(-1).id].due,500);
 assert.equal(derive(sessionState(s,'original')).customers[b].due,d.customers[b].due);
 assert.throws(()=>put({type:'sessionStart',date:today,note:'Duplicate session',confirmed:true,opening}),/new session/);
 console.log('PASS: overdue calculations and snooze, specific-day reminders, maintenance reminders, audited corrections with original retention, dependent validation, invoice/closing reissue, confirmed opening balances, archive isolation, cutover integrity and new entries.');
+
+// Plant chart must draw a nonzero path for one or identical readings.
+const {readFileSync}=await import('node:fs');
+const plantSource=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
+const panelSource=plantSource.slice(plantSource.indexOf('function plantPanel(){'),plantSource.indexOf('function payrollPanel(){'));
+const renderPlant=new Function('state','referenceEvents','today','filterReminder','esc',panelSource+';return plantPanel();');
+const plantHtml=(readings,configured=true)=>{
+ const fixture=newState();
+ if(configured)Object.assign(fixture.settings,{tdsMin:100,tdsMax:300,phMin:6.5,phMax:8.5});
+ for(let i=0;i<readings.length;i++)fixture.events.push({id:'reading'+i,type:'plantReading',date:'2026-10-'+(10+i),tds:readings[i][0],ph:readings[i][1]});
+ return renderPlant(fixture,referenceEvents,()=> '2026-12-26',filterReminder,String);
+};
+const graphPaths=h=>Array.from(h.matchAll(/<path d="([^"]+)"/g),m=>m[1]);
+assert.deepEqual(graphPaths(plantHtml([])),[]);
+const first=plantHtml([[151,7]]);
+assert.deepEqual(graphPaths(first),['M10 44 L280 44','M10 44 L280 44']);
+assert.equal((first.match(/stroke-dasharray="5 4"/g)||[]).length,2);
+assert.equal((first.match(/gradientUnits="userSpaceOnUse"/g)||[]).length,2);
+assert.equal((first.match(/single reading level; not a historical trend/g)||[]).length,2);
+const flat=plantHtml([[151,7],[151,7]]);
+assert.deepEqual(graphPaths(flat),['M10 44 L280 44','M10 44 L280 44']);
+assert.ok(!flat.includes('stroke-dasharray="5 4"'));
+assert.ok(flat.includes('color:#38bdf8">Within target'));
+const changed=plantHtml([[151,7],[350,9]]);
+assert.deepEqual(graphPaths(changed),['M10 70 L280 18','M10 70 L280 18']);
+assert.equal((changed.match(/color:#ef4444">Outside target/g)||[]).length,2);
+assert.ok(changed.includes('stop offset="1" stop-color="#ef4444"'));
+assert.ok(plantHtml([[101,6.51]]).includes('color:#f59e0b">Near target limit'));
+assert.ok(plantHtml([[151,7]],false).includes('color:#94a3b8">Set target ranges'));
+console.log('PASS: plant chart empty, first reading, flat values, changing values, gradient coordinates, target status colours and unconfigured ranges.');
