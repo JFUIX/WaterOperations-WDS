@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newState,change,derive,statement,payroll,depreciation,sessionState,sessions,referenceEvents,overdueBalances,deliveryReminders,filterReminder} from '../worker/index.js';
+import {newState,change,derive,statement,payroll,depreciation,sessionState,sessions,referenceEvents,overdueBalances,deliveryReminders,filterReminder,demoState} from '../worker/index.js';
 const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
 const dayBefore=new Date(Date.parse(today)-86400000).toISOString().slice(0,10);
 const dayAfter=new Date(Date.parse(today)+86400000).toISOString().slice(0,10);
@@ -82,7 +82,7 @@ assert.equal(derive(sessionState(s,'original')).customers[b].due,d.customers[b].
 assert.throws(()=>put({type:'sessionStart',date:today,note:'Duplicate session',confirmed:true,opening}),/new session/);
 console.log('PASS: overdue calculations and snooze, specific-day reminders, maintenance reminders, audited corrections with original retention, dependent validation, invoice/closing reissue, confirmed opening balances, archive isolation, cutover integrity and new entries.');
 
-// Plant chart must draw a nonzero path for one or identical readings.
+// No invented trend for a single reading; real histories determine curve and gradient.
 const {readFileSync}=await import('node:fs');
 const plantSource=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
 const panelSource=plantSource.slice(plantSource.indexOf('function plantPanel(){'),plantSource.indexOf('function payrollPanel(){'));
@@ -96,13 +96,15 @@ const plantHtml=(readings,configured=true)=>{
 const graphPaths=h=>Array.from(h.matchAll(/<path class="plant-line" d="([^"]+)"/g),m=>m[1]);
 assert.deepEqual(graphPaths(plantHtml([])),[]);
 const first=plantHtml([[151,7]]);
-assert.equal(graphPaths(first).length,2);
-assert.ok(graphPaths(first).every(x=>/^M10 [0-9.]+ L280 [0-9.]+$/.test(x)));
-assert.equal((first.match(/stroke-dasharray="5 4"/g)||[]).length,2);
+assert.equal(graphPaths(first).length,0);
+assert.equal((first.match(/class="plant-point"/g)||[]).length,2);
+assert.equal((first.match(/class="pulse"/g)||[]).length,2);
+assert.ok(first.includes("Save another reading for the trend"));
 assert.equal((first.match(/gradientUnits="userSpaceOnUse"/g)||[]).length,2);
 assert.equal((first.match(/single reading level; not a historical trend/g)||[]).length,2);
 const flat=plantHtml([[151,7],[151,7]]);
-assert.deepEqual(graphPaths(flat),graphPaths(first));
+assert.equal(graphPaths(flat).length,2);
+assert.ok(graphPaths(flat).every(x=>/^M10 [0-9.]+ L280 [0-9.]+$/.test(x)));
 assert.ok(flat.includes('Unchanged readings'));
 assert.ok(!flat.includes('stroke-dasharray="5 4"'));
 assert.ok(flat.includes('color:#38bdf8">Within target'));
@@ -118,3 +120,17 @@ assert.ok(mixed.includes('stop offset="1" stop-color="#38bdf8"'));
 assert.ok(plantHtml([[101,6.51]]).includes('color:#f59e0b">Near target limit'));
 assert.ok(plantHtml([[151,7]],false).includes('color:#94a3b8">Set target ranges'));
 console.log('PASS: plant chart empty, first reading, flat values, changing values, gradient coordinates, target status colours and unconfigured ranges.');
+
+const demo=demoState(),sample=referenceEvents(demo).filter(e=>e.type==='plantReading');
+assert.equal(sample.length,7);
+assert.equal(new Set(sample.map(e=>e.date)).size,7);
+assert.equal(referenceEvents(newState()).filter(e=>e.type==='plantReading').length,0);
+const demoGraph=renderPlant(demo,referenceEvents,()=>today,filterReminder,String);
+assert.equal(graphPaths(demoGraph).length,2);
+assert.ok(graphPaths(demoGraph).every(path=>path.includes('C')));
+assert.equal((demoGraph.match(/class="plant-point"/g)||[]).length,2);
+assert.equal((demoGraph.match(/class="pulse"/g)||[]).length,2);
+assert.ok(demoGraph.includes('stop-color="#ef4444"')&&demoGraph.includes('stop-color="#f59e0b"')&&demoGraph.includes('stop-color="#38bdf8"'));
+assert.ok(demoGraph.includes('color:#ef4444">Outside target')&&demoGraph.includes('color:#38bdf8">Within target'));
+assert.equal(derive(demo).revenue,5010);
+console.log('PASS: sample-only seven-day plant trends, two single endpoint markers, status gradients, no seeded operational records and unchanged demo revenue.');
