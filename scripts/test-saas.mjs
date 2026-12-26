@@ -68,6 +68,16 @@ assert.equal((await req('/api/admin/subscription',admin,{businessId:aid,status:'
 sql.prepare("UPDATE saas_subscription SET status='trial',valid_until='2000-01-01T00:00:00.000Z' WHERE business_id=?").run(bid);
 assert.equal((await get(b,bid)).data.subscription.status,'expired');
 assert.equal((await act(b,bid,0,{type:'worker',name:'Expired worker'})).status,403);
+// New multi-row actions persist atomically and retain tenant scope.
+let multi=await act(a,aid2,0,{type:'customer',name:'Bulk customer',price:100,billing:'Monthly'});
+assert.equal(multi.status,200);const bulkId=multi.data.state.customers[0].id;
+assert.equal((await act(a,aid2,1,{type:'stock',date:'2026-12-21',operation:'Add filled',qty:10})).status,200);
+let batch=await act(a,aid2,2,{type:'bulk',date:'2026-12-21',rows:[{customer:bulkId,qty:2,returned:0,price:100,paid:0},{customer:bulkId,qty:1,returned:0,price:100,paid:50}]});
+assert.equal(batch.status,200);assert.equal(batch.data.state.events.length,3);
+let persisted=await get(a,aid2);assert.deepEqual(persisted.data.state,batch.data.state);assert.equal(derive(persisted.data.state).customers[bulkId].due,250);
+let invalid=await act(a,aid2,3,{type:'bulk',date:'2026-12-21',rows:[{customer:bulkId,qty:1,returned:0,price:100,paid:0},{customer:bulkId,qty:99,returned:0,price:100,paid:0}]});assert.equal(invalid.status,400);
+assert.deepEqual((await get(a,aid2)).data.state,persisted.data.state);
+assert.equal((await get(b,aid2)).status,404);
 // Changed email or another identity with same email cannot become platform admin after binding.
 assert.equal((await req('/api/context',{id:'spoof',email:admin.email})).data.isAdmin,false);
 const pageResponse=await worker.fetch(new Request('https://aquaflow.test/'),env);
