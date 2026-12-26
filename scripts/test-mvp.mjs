@@ -22,7 +22,7 @@ put({type:'settle',worker:w,full:13,empty:5,cash:700});
 d=derive(s);assert.deepEqual([d.full,d.empty,d.workers[w].cash,d.shopCash,d.revenue,d.expenses],[103,15,0,880,1230,100]);
 assert.throws(()=>put({type:'delivery',worker:w,customer,qty:2,returned:0,price:150,paid:0}),/Not enough/);
 assert.throws(()=>put({type:'refill',qty:1,price:60,paid:0}),/paid in full/);
-assert.throws(()=>put({type:'payment',customer,amount:1}),/exceeds/);
+let advance=change(s,{type:'payment',date:'2026-12-21',customer,amount:1});assert.equal(derive(advance).customers[customer].due,-1);
 put({type:'undo',id:s.events.at(-1).id});assert.equal(derive(s).workers[w].cash,700);
 assert.equal(derive(demoState()).revenue,5010);
 console.log("Operational scenario passed");
