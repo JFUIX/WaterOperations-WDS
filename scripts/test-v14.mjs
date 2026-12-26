@@ -93,7 +93,7 @@ const plantHtml=(readings,configured=true)=>{
  for(let i=0;i<readings.length;i++)fixture.events.push({id:'reading'+i,type:'plantReading',date:'2026-10-'+(10+i),tds:readings[i][0],ph:readings[i][1]});
  return renderPlant(fixture,referenceEvents,()=> '2026-12-26',filterReminder,String);
 };
-const graphPaths=h=>Array.from(h.matchAll(/<path d="([^"]+)"/g),m=>m[1]);
+const graphPaths=h=>Array.from(h.matchAll(/<path class="plant-line" d="([^"]+)"/g),m=>m[1]);
 assert.deepEqual(graphPaths(plantHtml([])),[]);
 const first=plantHtml([[151,7]]);
 assert.deepEqual(graphPaths(first),['M10 44 L280 44','M10 44 L280 44']);
