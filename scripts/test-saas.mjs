@@ -78,6 +78,33 @@ let persisted=await get(a,aid2);assert.deepEqual(persisted.data.state,batch.data
 let invalid=await act(a,aid2,3,{type:'bulk',date:'2026-12-21',rows:[{customer:bulkId,qty:1,returned:0,price:100,paid:0},{customer:bulkId,qty:99,returned:0,price:100,paid:0}]});assert.equal(invalid.status,400);
 assert.deepEqual((await get(a,aid2)).data.state,persisted.data.state);
 assert.equal((await get(b,aid2)).status,404);
+// Fresh Session and historical corrections use append-only records and owner-scoped revision guards.
+const cutover=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
+const prior=await get(a,aid2);
+const priorEvents=structuredClone(prior.data.state.events),target=priorEvents[1];
+const correction=await act(a,aid2,3,{type:'correction',date:cutover,target:target.id,mode:'correct',reason:'Test receipt correction',fields:{price:120}});
+assert.equal(correction.status,200);assert.equal(correction.data.state.events.length,4);
+assert.deepEqual(correction.data.state.events.slice(0,3),priorEvents);assert.equal(derive(correction.data.state).customers[bulkId].due,290);
+assert.equal((await act(b,aid2,4,{type:'correction',target:target.id,mode:'void',reason:'Cross tenant'})).status,404);
+const opening={stock:{full:7,empty:0,damaged:0,missing:0,lost:0},accounts:{Cash:100,'Bank transfer':0,JazzCash:0,EasyPaisa:0},customers:[{id:bulkId,due:200,bottles:3,deposit:0}],workers:[]};
+const payload={revision:4,action:{type:'sessionStart',date:cutover,note:'Verified local test',confirmed:true,opening}};
+assert.equal((await req('/api/business/'+aid2+'/session',b,payload)).status,404);
+assert.equal((await req('/api/business/'+aid2+'/session',a,{...payload,revision:3})).status,409);
+assert.equal((await act(a,aid2,4,payload.action)).status,400); // explicit reviewed session endpoint
+assert.equal((await req('/api/business/'+aid2+'/session',a,{...payload,action:{...payload.action,confirmed:false}})).status,400);
+const reset=await req('/api/business/'+aid2+'/session',a,payload);assert.equal(reset.status,200);assert.equal(derive(reset.data.state).revenue,0);
+assert.equal(derive(reset.data.state).customers[bulkId].due,200);assert.equal(derive(reset.data.state).shopCash,100);
+assert.deepEqual(reset.data.state.events.slice(0,-1),correction.data.state.events);
+const reload=await get(a,aid2);assert.deepEqual(reload.data.state,reset.data.state);
+assert.equal((await act(a,aid2,5,{type:'correction',target:target.id,mode:'void',reason:'Archive immutable'})).status,400);
+assert.equal((await act(a,aid2,5,{type:'payment',customer:bulkId,date:cutover,amount:20})).status,200);
+assert.equal(derive((await get(a,aid2)).data.state).customers[bulkId].due,180);
+const fullBackup=(await req('/api/business/'+aid2+'/backup',a)).data;
+assert.equal(fullBackup.transactions.filter(t=>!t.voided_at).length,6);
+assert.ok(fullBackup.transactions.some(t=>t.data.type==='sessionStart'));assert.ok(fullBackup.transactions.some(t=>t.data.type==='correction'));
+assert.equal(fullBackup.transactions.find(t=>t.id===target.id).data.price,100);
+assert.equal((await req('/api/business/'+aid2+'/backup',b)).status,404);
+console.log('PASS: fresh session and audited correction API, original-row retention, tenant and revision guards, persisted reset and subsequent payment, private full backup.');
 // Changed email or another identity with same email cannot become platform admin after binding.
 assert.equal((await req('/api/context',{id:'spoof',email:admin.email})).data.isAdmin,false);
 const pageResponse=await worker.fetch(new Request('https://aquaflow.test/'),env);
