@@ -435,6 +435,38 @@ th{font-size:13px;text-transform:none;letter-spacing:0}
 .section-link:hover,.filter-button:hover{background:#eaf2ff;color:#17469c}
 .sales-filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 @media(max-width:720px){.section-links{margin-bottom:12px;padding-bottom:10px}.section-link,.filter-button{padding:8px 12px}}
+/* Approved Water Operations palette: blue/teal surfaces, navy compact controls; health colors remain data-driven. */
+:root{--brand-blue:#2563eb;--brand-teal:#087f86;--brand-teal-dark:#075b69;--control-navy:#102344;--control-hover:#244778;--brand-soft:#e9f7f7}
+aside{background:linear-gradient(160deg,var(--brand-blue) 0%,#1665bb 44%,var(--brand-teal-dark) 100%);color:#fff}
+aside .brandmark{background:#e6fcff;color:var(--control-navy)}
+aside .brand small,.nav-label,.nav,.nav-ico,.asidefoot{color:#f1faff}
+aside .nav:hover{background:#10234455}aside .nav.active{background:var(--control-navy);border-left-color:#76f1df}
+aside .asidefoot{border-top-color:#ffffff45}
+.daily-totals .metric:first-child{background:linear-gradient(120deg,var(--brand-blue),#1767be 64%,var(--brand-teal-dark));border-color:transparent}
+.daily-totals .metric:first-child .label,.daily-totals .metric:first-child .hint{color:#fff}
+.metric.emphasis:not(.daily-totals .metric:first-child){background:#e9f7f7;border-color:#a9d9d6}
+.bar{background:linear-gradient(180deg,var(--brand-blue),var(--brand-teal))}
+.plant{background:linear-gradient(135deg,#1d4ed8 0%,#155497 42%,#07636e 100%);border-color:#176e9c}
+.plant .sub,.plant-filter label{color:#edfaff}
+.plant-tile{background:linear-gradient(155deg,#0b465f,#073b4e 80%);border-color:#7ec8d266}
+.plant-tile label,.plant-unit,.plant-target,.plant-chart-meta,.plant-empty{color:#d0ebf0}
+.plant-tile .plant-value input,.plant input[type=date]{background:#102344;color:white;border-color:#91c4d0}
+.plant-chart{background:#062d3d80}
+.plant-filter{border-top-color:#b8e6ed66}
+button,.action-menu summary,.workspace-select,.workspace-select option,.primary.link-button,.drawer-close,.plant .secondary{background:var(--control-navy);color:#fff}
+button:hover,.primary.link-button:hover,.action-menu summary:hover,.plant .secondary:hover{background:var(--control-hover);color:white}
+button.secondary,.quick,.section-link,.filter-button,.menu-items button,.owner-link,.workspace-card{background:#fff;color:var(--control-navy)}
+button.secondary:hover,.quick:hover,.section-link:hover,.filter-button:hover,.menu-items button:hover,.owner-link:hover,.workspace-card:hover{background:#eaf3f7;color:var(--control-navy)}
+.section-link.selected,.filter-button.selected{background:#e5f4f5;color:var(--control-navy);border-color:#8bc9c8}
+button.text,.link-button,.optional-fields summary{background:transparent;color:var(--control-navy)}
+button.text:hover,.link-button:hover{background:#eaf3f7;color:var(--control-navy)}
+button.danger{background:#fff0ed;color:var(--red)}button.danger:hover{background:#ffe0d9;color:var(--red)}
+button.close{background:transparent;color:var(--muted)}button.close:hover{background:#eaf3f7;color:var(--control-navy)}
+aside .nav{background:transparent;color:#fff}aside .nav:hover{background:#10234455}aside .nav.active{background:var(--control-navy)}
+.demo button{background:#775520;color:white}.menu{background:var(--control-navy);color:white}
+.plant button.secondary{background:var(--control-navy);color:white;border-color:#91c4d0}
+.workspace-select{border-color:#d1edf4}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 `;
